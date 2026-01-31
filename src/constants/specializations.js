@@ -1,0 +1,20 @@
+export const SPECIALIZATIONS = [
+    "Cardiology",
+    "Dermatology",
+    "Neurology",
+    "Pediatrics",
+    "Emergency Care",
+    "General Medicine",
+    "Psychology",
+    "Orthopedics",
+    "Gynecology",
+    "Ophthalmology",
+    "ENT",
+    "Urology",
+    "Oncology",
+    "Radiology",
+    "Anesthesiology",
+    "Dentistry",
+    "Nutrition",
+    "Physical Therapy"
+];

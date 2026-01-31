@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Socket.IO Test</title>
+    <script src="https://cdn.socket.io/4.8.3/socket.io.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .status {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .connected {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .disconnected {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        input, button {
+            padding: 10px;
+            margin: 5px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        #logs {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 5px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin-top: 20px;
+        }
+        .log-entry {
+            margin: 5px 0;
+            padding: 3px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔌 Socket.IO Connection Test</h1>
+        
+        <div id="status" class="status disconnected">
+            ❌ Not Connected
+        </div>
+
+        <div class="test-section">
+            <h3>Test Message Sending</h3>
+            <input type="text" id="appointmentId" placeholder="Appointment ID" value="test-appointment-123">
+            <input type="text" id="senderId" placeholder="Sender ID" value="test-user-456">
+            <input type="text" id="message" placeholder="Message" value="Hello from test!">
+            <button onclick="sendTestMessage()">Send Test Message</button>
+        </div>
+
+        <div class="test-section">
+            <h3>📋 Console Logs</h3>
+            <button onclick="clearLogs()">Clear Logs</button>
+            <div id="logs"></div>
+        </div>
+    </div>
+
+    <script>
+        const SOCKET_URL = 'http://localhost:5000';
+        let socket;
+        const logsDiv = document.getElementById('logs');
+        const statusDiv = document.getElementById('status');
+
+        function addLog(message, type = 'info') {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            const timestamp = new Date().toLocaleTimeString();
+            entry.textContent = `[${timestamp}] ${message}`;
+            logsDiv.appendChild(entry);
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+            console.log(message);
+        }
+
+        function updateStatus(connected) {
+            if (connected) {
+                statusDiv.className = 'status connected';
+                statusDiv.textContent = '✅ Connected to Socket.IO Server';
+            } else {
+                statusDiv.className = 'status disconnected';
+                statusDiv.textContent = '❌ Not Connected';
+            }
+        }
+
+        function clearLogs() {
+            logsDiv.innerHTML = '';
+        }
+
+        function sendTestMessage() {
+            const appointmentId = document.getElementById('appointmentId').value;
+            const senderId = document.getElementById('senderId').value;
+            const message = document.getElementById('message').value;
+
+            if (!socket || !socket.connected) {
+                addLog('❌ Socket not connected! Cannot send message.', 'error');
+                alert('Socket not connected!');
+                return;
+            }
+
+            const messageData = {
+                appointmentId,
+                senderId,
+                message
+            };
+
+            addLog('📤 Sending message: ' + JSON.stringify(messageData));
+            socket.emit('send_message', messageData);
+        }
+
+        // Initialize socket connection
+        addLog('🔌 Initializing socket connection to ' + SOCKET_URL);
+        
+        socket = io(SOCKET_URL, {
+            transports: ['websocket', 'polling'],
+            reconnection: true,
+            reconnectionAttempts: 5,
+            reconnectionDelay: 1000,
+        });
+
+        socket.on('connect', () => {
+            addLog('✅ Socket connected! ID: ' + socket.id);
+            updateStatus(true);
+            
+            // Join test room
+            const testAppointmentId = document.getElementById('appointmentId').value;
+            socket.emit('join_appointment', testAppointmentId);
+            addLog('📨 Joined appointment room: ' + testAppointmentId);
+        });
+
+        socket.on('connect_error', (error) => {
+            addLog('❌ Connection error: ' + error.message, 'error');
+            updateStatus(false);
+        });
+
+        socket.on('disconnect', (reason) => {
+            addLog('🔌 Disconnected: ' + reason);
+            updateStatus(false);
+        });
+
+        socket.on('receive_message', (message) => {
+            addLog('📩 Received message: ' + JSON.stringify(message));
+        });
+
+        socket.on('error', (error) => {
+            addLog('❌ Server error: ' + JSON.stringify(error), 'error');
+        });
+
+        addLog('🚀 Test page loaded. Waiting for connection...');
+    </script>
+</body>
+</html>
